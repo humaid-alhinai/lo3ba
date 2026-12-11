@@ -82,7 +82,7 @@ h1{font-size:clamp(26px,6vw,40px);margin:10px 0 4px;color:var(--gold)}
     <div id="cSec"></div>
     <p class="sc" id="cScore"></p>
     <p id="cWin" style="font-size:20px;font-weight:800"></p>
-    <p style="font-size:15px">في لعبة «سباق شبه الجملة» – الصف الخامس</p>
+    <p style="font-size:15px">في نشاط «سباق شبه الجملة» – الصف الخامس</p>
     <p class="by" style="color:#0b3d2e">إعداد الأستاذ حميد الهنائي</p>
   </div>
   <button class="btn gold" onclick="startGame()">🔁 العب مرة أخرى</button>
@@ -132,7 +132,7 @@ async function boot() {
   if (me && me.tk) { call({ a: 'open', tk: me.tk, item: GAME }).catch(() => {}); startGame(); return; }
   try {
     const r = await call({ a: 'who', item: GAME });
-    if (r.closed) { $('loadMsg').textContent = r.msg || 'اللعبة غير متاحة الآن.'; return; }
+    if (r.closed) { $('loadMsg').textContent = r.msg || 'النشاط غير متاح الآن.'; return; }
     secs = r.secs || {};
     all = []; Object.keys(secs).forEach(sec => (secs[sec] || []).forEach(n => all.push({ n, sec, k: norm(n) })));
     show('sSec'); setTimeout(() => $('nmIn').focus(), 200);
