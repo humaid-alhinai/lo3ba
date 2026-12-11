@@ -145,12 +145,12 @@ const norm = x => String(x).replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').re
 const toks = x => norm(x).split(/[\s,،.\-]+/).filter(t => t && t !== 'بن' && t !== 'ب' && t !== 'ابن').map(t => t.replace(/^ال(?=..)/, ''));
 $('nmIn').onkeydown = e => { if (e.key === 'Enter') $('goBtn').click(); };
 /* اقتراح الأسماء المشابهة أثناء الكتابة */
-const near = (I, S) => { let k = 0; return I.every(t => { while (k < S.length && !S[k].startsWith(t)) k++; return k++ < S.length; }); };
+const near = (I, S) => { if (!I.slice(0, 3).every((t, j) => S[j] && S[j].startsWith(t))) return false; let k = 3; return I.slice(3).every(t => { while (k < S.length && !S[k].startsWith(t)) k++; return k++ < S.length; }); };
 $('nmIn').oninput = () => {
   $('nameMsg').textContent = '';
   const I = toks($('nmIn').value);
   if (!I.length || norm($('nmIn').value).length < 2) { $('sug').innerHTML = ''; return; }
-  const hit = all.filter(x => toks(x.n)[0].startsWith(I[0]) && near(I, toks(x.n))).slice(0, 6);
+  const hit = all.filter(x => near(I, toks(x.n))).slice(0, 6);
   $('sug').innerHTML = hit.map(x => `<button class="btn" style="font-size:18px;padding:12px" data-n="${esc(x.n)}" data-s="${esc(x.sec)}">${esc(x.n)}</button>`).join('');
 };
 $('sug').onclick = e => { const b = e.target.closest('button'); if (b) enter(b.dataset.n, b.dataset.s); };
