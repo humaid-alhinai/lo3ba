@@ -53,8 +53,8 @@ h1{font-size:clamp(26px,6vw,40px);margin:10px 0 4px;color:var(--gold)}
 <!-- كتابة الاسم -->
 <section class="scr" id="sSec">
   <h1>🏎️ سباق شبه الجملة</h1><p class="by">إعداد الأستاذ حميد الهنائي</p>
-  <p style="font-size:20px">اكتب اسمك الثلاثي:</p>
-  <input id="nmIn" autocomplete="off" placeholder="مثال: أحمد بن خميس بن سيف" style="width:100%;padding:16px;font:800 22px Cairo,Tahoma;border-radius:16px;border:3px solid var(--gold);text-align:center">
+  <p style="font-size:20px">اكتب اسمك الثلاثي مع القبيلة:</p>
+  <input id="nmIn" autocomplete="off" placeholder="مثال: أحمد بن خميس بن سيف الهنائي" style="width:100%;padding:16px;font:800 22px Cairo,Tahoma;border-radius:16px;border:3px solid var(--gold);text-align:center">
   <button class="btn gold" id="goBtn" style="margin-top:12px">ابدأ اللعب 🏁</button>
   <p class="msg" id="nameMsg"></p>
 </section>
@@ -141,14 +141,14 @@ async function boot() {
 }
 let all = [];
 const norm = x => String(x).replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652\u0640]/g, '').replace(/\s+/g, ' ').trim();
-const toks = x => norm(x).split(/[\s,،.\-]+/).filter(t => t && t !== 'بن' && t !== 'ابن');
+const toks = x => norm(x).split(/[\s,،.\-]+/).filter(t => t && t !== 'بن' && t !== 'ابن').map(t => t.replace(/^ال(?=..)/, ''));
 $('nmIn').onkeydown = e => { if (e.key === 'Enter') $('goBtn').click(); };
 $('goBtn').onclick = async () => {
   const I = toks($('nmIn').value);
-  if (I.length < 3) { $('nameMsg').textContent = '✋ اكتب اسمك الثلاثي كاملًا: اسمك واسم أبيك واسم جدّك.'; return; }
-  const hit = all.filter(x => { const S = toks(x.n); return I.slice(0, 3).every((t, j) => S[j] === t) && I.slice(3).every(t => S.includes(t)); });
-  if (!hit.length) { $('nameMsg').textContent = 'لم نجد هذا الاسم، تأكّد من كتابته كما هو في المدرسة.'; return; }
-  if (hit.length > 1) { $('nameMsg').textContent = 'اكتب اسم قبيلتك أيضًا بعد الاسم الثلاثي.'; return; }
+  if (I.length < 4) { $('nameMsg').textContent = '✋ اكتب اسمك الثلاثي مع القبيلة: اسمك واسم أبيك واسم جدّك ثم القبيلة.'; return; }
+  const hit = all.filter(x => { const S = toks(x.n); return I.slice(0, 3).every((t, j) => S[j] === t) && I[I.length - 1] === S[S.length - 1] && I.slice(3).every(t => S.includes(t)); });
+  if (!hit.length) { $('nameMsg').textContent = 'لم نجد هذا الاسم، تأكّد من كتابة اسمك الثلاثي والقبيلة كما هي في المدرسة.'; return; }
+  if (hit.length > 1) { $('nameMsg').textContent = 'اكتب اسمك الرباعي مع القبيلة.'; return; }
   const name = hit[0].n, sec = hit[0].sec;
   $('nameMsg').textContent = 'لحظات...'; $('goBtn').disabled = true;
   try {
