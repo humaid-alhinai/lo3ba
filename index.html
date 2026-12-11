@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لعبة الصف الخامس</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b3d2e;--gold:#f2c14e;--ink:#fff;--road:#2b2f36}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#14684d,#0b3d2e 70%);color:var(--ink);font-family:Cairo,Tahoma,sans-serif;text-align:center;overflow-x:hidden}
+.scr{display:none;padding:18px 14px 30px;max-width:760px;margin:auto}.scr.on{display:block}
+h1{font-size:clamp(26px,6vw,40px);margin:10px 0 4px;color:var(--gold)}
+.by{font-size:15px;opacity:.85;margin:4px 0 18px}
+.btn{display:block;width:100%;margin:10px 0;padding:16px;font:800 20px Cairo,Tahoma;border:0;border-radius:16px;background:#fff;color:#0b3d2e;cursor:pointer;box-shadow:0 5px 0 #c9d6cf}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c9d6cf}
+.gold{background:var(--gold);box-shadow:0 5px 0 #b8892a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.grid .btn{margin:0;font-size:17px;padding:12px 8px}
+.msg{min-height:24px;font-size:17px}
+/* المضمار */
+.track{position:relative;height:150px;background:var(--road);border-radius:18px;margin:8px 0 12px;overflow:hidden;border:4px solid #f2c14e55}
+.lane{position:absolute;left:0;right:0;height:2px;top:50%;background:repeating-linear-gradient(90deg,#fff 0 30px,transparent 30px 60px);opacity:.6}
+.finish{position:absolute;left:8px;top:0;bottom:0;width:18px;background:repeating-linear-gradient(0deg,#fff 0 12px,#000 12px 24px)}
+.car{position:absolute;right:12px;width:84px;transition:right .8s cubic-bezier(.2,.8,.3,1)}
+.car svg{width:84px;height:44px;display:block}
+.car span{font-size:12px;display:block}
+#me{top:10px}#rv{top:82px}
+.boost svg{filter:drop-shadow(18px 0 6px #f2c14e)}
+.hud{display:flex;justify-content:space-between;gap:8px;font-size:16px;flex-wrap:wrap}
+.pill{background:#ffffff22;border-radius:30px;padding:5px 14px}
+.q{background:#fff;color:#123;border-radius:20px;padding:18px;font-size:clamp(20px,4.6vw,26px);line-height:1.6;margin-bottom:8px;font-weight:800}
+.opts .btn{font-size:22px}
+.ok{background:#3ccf7a!important;color:#fff!important}
+.bad{background:#ff6b6b!important;color:#fff!important;animation:sh .4s}
+@keyframes sh{25%{transform:translateX(8px)}75%{transform:translateX(-8px)}}
+.hint{background:#f2c14e;color:#3b2a00;border-radius:14px;padding:10px;font-size:18px;display:none;margin:6px 0}
+.lvl{position:fixed;inset:0;background:#0b3d2ee8;display:none;align-items:center;justify-content:center;font-size:clamp(28px,7vw,48px);color:var(--gold);font-weight:800;z-index:5}
+.fl{position:fixed;font-size:34px;pointer-events:none;animation:up 1.6s ease-out forwards;z-index:6}
+@keyframes up{to{transform:translateY(-60vh) rotate(40deg);opacity:0}}
+.cert{background:#fffdf4;color:#0b3d2e;border:8px double var(--gold);border-radius:20px;padding:22px 16px}
+.cert h2{font-size:clamp(28px,7vw,44px);margin:4px 0;color:#b8892a}
+.cert .nm{font-size:clamp(24px,6vw,34px);font-weight:800;margin:8px 0}
+.cert .sc{font-size:22px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- تحميل -->
+<section class="scr on" id="sLoad"><h1>🏎️ سباق شبه الجملة</h1><p class="by">إعداد الأستاذ حميد الهنائي</p><p class="msg" id="loadMsg">لحظات...</p></section>
+
+<!-- اختيار الصف -->
+<section class="scr" id="sSec">
+  <h1>🏎️ سباق شبه الجملة</h1><p class="by">إعداد الأستاذ حميد الهنائي</p>
+  <p style="font-size:20px">اختر صفّك:</p>
+  <div id="secs"></div>
+</section>
+
+<!-- اختيار الاسم -->
+<section class="scr" id="sName">
+  <h1 id="secTitle"></h1>
+  <p style="font-size:20px">اختر اسمك:</p>
+  <div class="grid" id="names"></div>
+  <button class="btn" style="margin-top:16px;background:#ffffff33;color:#fff;box-shadow:none" onclick="show('sSec')">↩ رجوع إلى الصفوف</button>
+  <p class="msg" id="nameMsg"></p>
+</section>
+
+<!-- اللعبة -->
+<section class="scr" id="sGame">
+  <div class="hud"><span class="pill" id="lvlTxt"></span><span class="pill" id="qTxt"></span><span class="pill">⭐ <b id="pts">0</b></span></div>
+  <div class="track"><div class="finish"></div><div class="lane"></div>
+    <div class="car" id="me"><svg viewBox="0 0 84 44"><rect x="6" y="14" width="72" height="20" rx="9" fill="#f2c14e"/><path d="M22 14 L32 4 H56 L66 14Z" fill="#ffd977"/><rect x="34" y="7" width="10" height="7" fill="#9be7ff"/><rect x="47" y="7" width="10" height="7" fill="#9be7ff"/><circle cx="22" cy="36" r="7" fill="#111"/><circle cx="62" cy="36" r="7" fill="#111"/><text x="44" y="29" font-size="10" text-anchor="middle" fill="#0b3d2e" font-weight="bold">أنت</text></svg></div>
+    <div class="car" id="rv"><svg viewBox="0 0 84 44"><rect x="6" y="14" width="72" height="20" rx="9" fill="#e74c3c"/><path d="M22 14 L32 4 H56 L66 14Z" fill="#ff7a6b"/><rect x="34" y="7" width="10" height="7" fill="#9be7ff"/><rect x="47" y="7" width="10" height="7" fill="#9be7ff"/><circle cx="22" cy="36" r="7" fill="#111"/><circle cx="62" cy="36" r="7" fill="#111"/><text x="44" y="29" font-size="9" text-anchor="middle" fill="#fff" font-weight="bold">المنافس</text></svg></div>
+  </div>
+  <div class="q" id="qBox"></div>
+  <div class="hint" id="hint"></div>
+  <div class="opts" id="opts"></div>
+</section>
+
+<!-- الشهادة -->
+<section class="scr" id="sEnd">
+  <div class="cert">
+    <div style="font-size:40px">🏆🌹</div>
+    <h2>بطل اليوم</h2>
+    <p>شهادة تقدير يمنحها الأستاذ حميد الهنائي للطالب</p>
+    <div class="nm" id="cName"></div>
+    <div id="cSec"></div>
+    <p class="sc" id="cScore"></p>
+    <p id="cWin" style="font-size:20px;font-weight:800"></p>
+    <p style="font-size:15px">في لعبة «سباق شبه الجملة» – الصف الخامس</p>
+    <p class="by" style="color:#0b3d2e">إعداد الأستاذ حميد الهنائي</p>
+  </div>
+  <button class="btn gold" onclick="startGame()">🔁 العب مرة أخرى</button>
+</section>
+
+<div class="lvl" id="lvl"></div>
+
+<script>
+{
+/* ====== إعدادات هذه اللعبة (تتغيّر مع كل لعبة جديدة) ====== */
+const GAME = 'رابط الألعاب – سباق شبه الجملة';
+const QS = [
+ // المرحلة السهلة
+ {l:0,q:'ما شبه الجملة في: «ذهبَ الطالبُ إلى المدرسةِ»؟',o:['إلى المدرسةِ','ذهبَ الطالبُ','الطالبُ إلى'],a:0,h:'شبه الجملة = حرف جرّ + اسم مجرور. ابحث عن حرف الجرّ «إلى».'},
+ {l:0,q:'اختر حرف الجرّ المناسب: «خرجَ الطالبُ ____ الفصلِ».',o:['هل','مِن','لم'],a:1,h:'نحتاج حرفًا يدلّ على مكان الخروج، وهو من حروف الجرّ.'},
+ {l:0,q:'تتكوّن شبه الجملة من:',o:['فعل + فاعل','مبتدأ + خبر','حرف جرّ + اسم مجرور'],a:2,h:'تذكّر اسم الدرس: الجارّ والمجرور.'},
+ {l:0,q:'ما شبه الجملة في: «الكتابُ على الطاولةِ»؟',o:['الكتابُ','على الطاولةِ','الكتابُ على'],a:1,h:'ابحث عن حرف الجرّ «على» والاسم الذي بعده.'},
+ // المرحلة المتوسطة
+ {l:1,q:'الاسم الذي يأتي بعد حرف الجرّ يكون:',o:['مرفوعًا','منصوبًا','مجرورًا'],a:2,h:'اسمه «الاسم المجرور».'},
+ {l:1,q:'ما علامة جرّ كلمة «البيتِ» في: «جلستُ في البيتِ»؟',o:['الكسرة','الفتحة','الضمة'],a:0,h:'انظر إلى الحركة على آخر الكلمة.'},
+ {l:1,q:'أيّ الجمل الآتية فيها شبه جملة؟',o:['نجحَ خالدٌ.','قرأتُ في المكتبةِ.','الجوُّ جميلٌ.'],a:1,h:'ابحث عن الجملة التي فيها حرف جرّ.'},
+ // المرحلة الصعبة
+ {l:2,q:'أكمل بشبه جملة مناسبة: «يكتبُ الطالبُ ____».',o:['القلمُ','قلمٌ','بالقلمِ'],a:2,h:'نحتاج حرف جرّ (الباء) ثم اسمًا مجرورًا بالكسرة.'},
+ {l:2,q:'كم شبه جملة في: «ذهبتُ مِن البيتِ إلى المدرسةِ في الصباحِ»؟',o:['اثنتان','ثلاث','أربع'],a:1,h:'عُدّ حروف الجرّ: مِن، إلى، في.'},
+ {l:2,q:'اختر الضبط الصحيح: «نظرتُ إلى ____».',o:['السماءُ','السماءَ','السماءِ'],a:2,h:'الاسم بعد «إلى» مجرور، وعلامة جرّه الكسرة.'}
+];
+const LV = ['المرحلة السهلة 🟢','المرحلة المتوسطة 🟡','المرحلة الصعبة 🔴'];
+
+/* ====== الاتصال (يعمل في الخلفية) ====== */
+const API = 'https://script.google.com/macros/s/AKfycbzSrcT7SnklRKFJsXkqFWqPr0rNOcCAKcYSqCfsalq15Iu16IUOL-ssmZoe_VMIk15G/exec';
+const K = 'g5_student';
+const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+async function call(p) {
+  const r = await fetch(API + '?' + new URLSearchParams(p), { credentials: 'omit', redirect: 'follow' });
+  return r.json();
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.show = id => { document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); scrollTo(0, 0); };
+
+let me = get(K), secs = {};
+
+async function boot() {
+  sendPending();
+  if (me && me.tk) { call({ a: 'open', tk: me.tk, item: GAME }).catch(() => {}); startGame(); return; }
+  try {
+    const r = await call({ a: 'who', item: GAME });
+    if (r.closed) { $('loadMsg').textContent = r.msg || 'اللعبة غير متاحة الآن.'; return; }
+    secs = r.secs || {};
+    $('secs').innerHTML = Object.keys(secs).sort().map(s => `<button class="btn" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+    show('sSec');
+  } catch (e) {
+    $('loadMsg').innerHTML = 'تعذّر التحميل، تأكّد من الإنترنت.<br><button class="btn gold" onclick="location.reload()">أعد المحاولة</button>';
+  }
+}
+$('secs').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const s = b.dataset.s; $('secTitle').textContent = s;
+  $('names').innerHTML = (secs[s] || []).map(n => `<button class="btn" data-n="${esc(n)}" data-s="${esc(s)}">${esc(n)}</button>`).join('');
+  show('sName');
+};
+$('names').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const name = b.dataset.n, sec = b.dataset.s;
+  $('nameMsg').textContent = 'لحظات...';
+  try {
+    let r = await call({ a: 'pick', name, item: GAME });
+    if (!r.ok) r = await call({ a: 'open', nn: name, item: GAME });
+    if (!r.tk) throw 0;
+    me = { tk: r.tk, name, sec }; put(K, me);
+    startGame();
+  } catch (x) { $('nameMsg').textContent = 'تعذّر الحفظ، حاول مرة أخرى.'; }
+};
+function sendPending() {
+  const p = get('g5_pending'); if (!p) return;
+  call(p).then(r => { if (r && r.ok) put('g5_pending', null); }).catch(() => {});
+}
+function sendScore(sc) {
+  if (!me) return;
+  const p = { a: 'score', tk: me.tk, item: GAME, sc, mx: QS.length };
+  put('g5_pending', p); sendPending();
+}
+
+/* ====== الأصوات والورود ====== */
+let ac;
+function tone(f, d, t = 0) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = f; o.type = 'triangle'; o.connect(g); g.connect(ac.destination);
+    g.gain.setValueAtTime(.18, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t + d);
+    o.start(ac.currentTime + t); o.stop(ac.currentTime + t + d);
+  } catch (e) {}
+}
+const yay = () => { tone(523, .15); tone(659, .15, .12); tone(784, .3, .24); };
+const nope = () => { tone(220, .25); };
+function flowers(n = 8) {
+  for (let i = 0; i < n; i++) {
+    const f = document.createElement('div'); f.className = 'fl';
+    f.textContent = ['🌹', '🌸', '🌷', '🌺'][i % 4];
+    f.style.left = (10 + Math.random() * 80) + 'vw'; f.style.top = (60 + Math.random() * 30) + 'vh';
+    document.body.appendChild(f); setTimeout(() => f.remove(), 1700);
+  }
+}
+
+/* ====== اللعبة ====== */
+let i, pts, tries, lock;
+window.startGame = () => { i = 0; pts = 0; show('sGame'); move(); banner(LV[0], ask); };
+function banner(t, next) { const b = $('lvl'); b.textContent = t; b.style.display = 'flex'; setTimeout(() => { b.style.display = 'none'; next(); }, 1400); }
+function move() {
+  const w = $('me').parentElement.clientWidth - 120;
+  $('me').style.right = (12 + w * pts / QS.length) + 'px';
+  $('rv').style.right = (12 + w * Math.min(i, QS.length) * 0.78 / QS.length) + 'px';
+}
+function ask() {
+  const q = QS[i]; tries = 0; lock = false;
+  $('lvlTxt').textContent = LV[q.l]; $('qTxt').textContent = 'السؤال ' + (i + 1) + ' من ' + QS.length;
+  $('pts').textContent = pts; $('qBox').textContent = q.q; $('hint').style.display = 'none';
+  $('opts').innerHTML = q.o.map((o, k) => `<button class="btn" data-k="${k}">${esc(o)}</button>`).join('');
+}
+$('opts').onclick = e => {
+  const b = e.target.closest('button'); if (!b || lock || b.classList.contains('bad')) return;
+  const q = QS[i], k = +b.dataset.k;
+  if (k === q.a) {
+    lock = true; b.classList.add('ok'); yay(); flowers();
+    if (tries === 0) pts++;
+    $('me').classList.add('boost'); setTimeout(() => $('me').classList.remove('boost'), 800);
+    i++; move(); $('pts').textContent = pts;
+    setTimeout(() => {
+      if (i >= QS.length) return finish();
+      if (QS[i].l !== QS[i - 1].l) banner('🎉 فُتحت ' + LV[QS[i].l], ask); else ask();
+    }, 1100);
+  } else {
+    tries++; b.classList.add('bad'); nope();
+    $('hint').textContent = '💡 ' + q.h + ' حاول مرة أخرى.'; $('hint').style.display = 'block';
+    if (tries >= 2) {
+      lock = true;
+      [...$('opts').children][q.a].classList.add('ok');
+      $('hint').textContent = '💡 الإجابة الصحيحة: ' + q.o[q.a];
+      i++; move();
+      setTimeout(() => { if (i >= QS.length) return finish(); if (QS[i].l !== QS[i - 1].l) banner('🎉 فُتحت ' + LV[QS[i].l], ask); else ask(); }, 2200);
+    }
+  }
+};
+function finish() {
+  sendScore(pts);
+  $('cName').textContent = me ? me.name : ''; $('cSec').textContent = me ? me.sec : '';
+  $('cScore').textContent = 'الدرجة: ' + pts + ' من ' + QS.length;
+  $('cWin').textContent = pts >= 7 ? '🏁 سبقتَ المنافس! أحسنت يا بطل 🌹' : 'أحسنت المحاولة! العب مرة أخرى لتسبق المنافس 💪';
+  show('sEnd'); flowers(16); yay();
+}
+addEventListener('resize', () => { if ($('sGame').classList.contains('on')) move(); });
+boot();
+}
+</script>
+</body>
+</html>
