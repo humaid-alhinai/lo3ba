@@ -50,19 +50,12 @@ h1{font-size:clamp(26px,6vw,40px);margin:10px 0 4px;color:var(--gold)}
 <!-- تحميل -->
 <section class="scr on" id="sLoad"><h1>🏎️ سباق شبه الجملة</h1><p class="by">إعداد الأستاذ حميد الهنائي</p><p class="msg" id="loadMsg">لحظات...</p></section>
 
-<!-- اختيار الصف -->
+<!-- كتابة الاسم -->
 <section class="scr" id="sSec">
   <h1>🏎️ سباق شبه الجملة</h1><p class="by">إعداد الأستاذ حميد الهنائي</p>
-  <p style="font-size:20px">اختر صفّك:</p>
-  <div id="secs"></div>
-</section>
-
-<!-- اختيار الاسم -->
-<section class="scr" id="sName">
-  <h1 id="secTitle"></h1>
-  <p style="font-size:20px">اختر اسمك:</p>
-  <div class="grid" id="names"></div>
-  <button class="btn" style="margin-top:16px;background:#ffffff33;color:#fff;box-shadow:none" onclick="show('sSec')">↩ رجوع إلى الصفوف</button>
+  <p style="font-size:20px">اكتب اسمك الثلاثي:</p>
+  <input id="nmIn" autocomplete="off" placeholder="مثال: أحمد بن خميس بن سيف" style="width:100%;padding:16px;font:800 22px Cairo,Tahoma;border-radius:16px;border:3px solid var(--gold);text-align:center">
+  <button class="btn gold" id="goBtn" style="margin-top:12px">ابدأ اللعب 🏁</button>
   <p class="msg" id="nameMsg"></p>
 </section>
 
@@ -140,29 +133,32 @@ async function boot() {
     const r = await call({ a: 'who', item: GAME });
     if (r.closed) { $('loadMsg').textContent = r.msg || 'اللعبة غير متاحة الآن.'; return; }
     secs = r.secs || {};
-    $('secs').innerHTML = Object.keys(secs).sort().map(s => `<button class="btn" data-s="${esc(s)}">${esc(s)}</button>`).join('');
-    show('sSec');
+    all = []; Object.keys(secs).forEach(sec => (secs[sec] || []).forEach(n => all.push({ n, sec, k: norm(n) })));
+    show('sSec'); setTimeout(() => $('nmIn').focus(), 200);
   } catch (e) {
     $('loadMsg').innerHTML = 'تعذّر التحميل، تأكّد من الإنترنت.<br><button class="btn gold" onclick="location.reload()">أعد المحاولة</button>';
   }
 }
-$('secs').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const s = b.dataset.s; $('secTitle').textContent = s;
-  $('names').innerHTML = (secs[s] || []).map(n => `<button class="btn" data-n="${esc(n)}" data-s="${esc(s)}">${esc(n)}</button>`).join('');
-  show('sName');
-};
-$('names').onclick = async e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const name = b.dataset.n, sec = b.dataset.s;
-  $('nameMsg').textContent = 'لحظات...';
+let all = [];
+const norm = x => String(x).replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652\u0640]/g, '').replace(/\s+/g, ' ').trim();
+const toks = x => norm(x).split(/[\s,،.\-]+/).filter(t => t && t !== 'بن' && t !== 'ابن');
+$('nmIn').onkeydown = e => { if (e.key === 'Enter') $('goBtn').click(); };
+$('goBtn').onclick = async () => {
+  const I = toks($('nmIn').value);
+  if (I.length < 3) { $('nameMsg').textContent = '✋ اكتب اسمك الثلاثي كاملًا: اسمك واسم أبيك واسم جدّك.'; return; }
+  const hit = all.filter(x => { const S = toks(x.n); return I.slice(0, 3).every((t, j) => S[j] === t) && I.slice(3).every(t => S.includes(t)); });
+  if (!hit.length) { $('nameMsg').textContent = 'لم نجد هذا الاسم، تأكّد من كتابته كما هو في المدرسة.'; return; }
+  if (hit.length > 1) { $('nameMsg').textContent = 'اكتب اسم قبيلتك أيضًا بعد الاسم الثلاثي.'; return; }
+  const name = hit[0].n, sec = hit[0].sec;
+  $('nameMsg').textContent = 'لحظات...'; $('goBtn').disabled = true;
   try {
     let r = await call({ a: 'pick', name, item: GAME });
     if (!r.ok) r = await call({ a: 'open', nn: name, item: GAME });
     if (!r.tk) throw 0;
     me = { tk: r.tk, name, sec }; put(K, me);
-    startGame();
+    $('nameMsg').textContent = ''; startGame();
   } catch (x) { $('nameMsg').textContent = 'تعذّر الحفظ، حاول مرة أخرى.'; }
+  $('goBtn').disabled = false;
 };
 function sendPending() {
   const p = get('g5_pending'); if (!p) return;
