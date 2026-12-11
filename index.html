@@ -99,7 +99,8 @@ h1{font-size:clamp(26px,6vw,40px);margin:10px 0 4px;color:var(--gold)}
 <script>
 {
 /* ====== إعدادات هذه اللعبة (تتغيّر مع كل لعبة جديدة) ====== */
-const GAME = 'رابط الألعاب – سباق شبه الجملة';
+const TEST = location.hash === '#test';
+const GAME = (TEST ? '🧪 تجربة الأستاذ – ' : 'رابط الألعاب – ') + 'سباق شبه الجملة';
 const QS = [
  // المرحلة السهلة
  {l:0,q:'ما شبه الجملة في: «ذهبَ الطالبُ إلى المدرسةِ»؟',o:['إلى المدرسةِ','ذهبَ الطالبُ','الطالبُ إلى'],a:0,h:'شبه الجملة = حرف جرّ + اسم مجرور. ابحث عن حرف الجرّ «إلى».'},
@@ -120,8 +121,8 @@ const LV = ['المرحلة السهلة 🟢','المرحلة المتوسطة 
 /* ====== الاتصال (يعمل في الخلفية) ====== */
 const API = 'https://script.google.com/macros/s/AKfycbzSrcT7SnklRKFJsXkqFWqPr0rNOcCAKcYSqCfsalq15Iu16IUOL-ssmZoe_VMIk15G/exec';
 const K = 'g5_student';
-const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const get = k => { if (TEST) return null; try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const put = (k, v) => { if (TEST) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 async function call(p) {
   const r = await fetch(API + '?' + new URLSearchParams(p), { credentials: 'omit', redirect: 'follow' });
   return r.json();
@@ -170,6 +171,7 @@ function sendPending() {
 function sendScore(sc) {
   if (!me) return;
   const p = { a: 'score', tk: me.tk, item: GAME, sc, mx: QS.length };
+  if (TEST) { call(p).catch(() => {}); return; }
   put('g5_pending', p); sendPending();
 }
 
